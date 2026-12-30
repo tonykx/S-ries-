@@ -34,6 +34,7 @@ button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{op
 <video id="video" controls playsinline preload="metadata"></video>
 <div class="now"><small id="seasonLabel">TEMPORADA 1 • EPISÓDIO 1</small><h2 id="episodeTitle">Pilot</h2></div>
 <div class="controls"><button id="prev">← Anterior</button><button id="next">Próximo →</button></div>
+<div style="padding:0 17px 17px"><button id="external" style="width:100%;border-color:#d5a928;color:#f4d36c">▶ Abrir no player externo</button></div>
 <div class="status" id="status">Selecione um episódio para começar.</div>
 </section>
 <aside class="listbox">
@@ -91,6 +92,16 @@ document.getElementById('prev').onclick=()=>play(current-1);
 document.getElementById('next').onclick=()=>play(current+1);
 video.addEventListener('ended',()=>play(current+1));
 seasonSelect.onchange=render;search.oninput=render;
+document.getElementById('external').onclick=()=>{
+ if(current<0){status.textContent='Selecione um episódio primeiro.';return;}
+ const link=document.createElement('a');
+ link.href=episodes[current].url;
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+};
 document.getElementById('prev').disabled=true;document.getElementById('next').disabled=true;
 render();
 </script>
