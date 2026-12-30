@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>Breaking Bad — Player</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#191919;--muted:#999;--accent:#d5a928}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px max(18px,calc((100% - 1100px)/2));background:linear-gradient(110deg,#161616,#282313);border-bottom:1px solid #333}
+.brand{font-size:12px;letter-spacing:3px;color:var(--accent);font-weight:800}.heading{font-size:clamp(27px,5vw,42px);font-weight:850;letter-spacing:-1.5px;margin:3px 0}.sub{color:#aaa}
+main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);gap:20px}
+.playerbox,.listbox{background:var(--panel);border:1px solid #303030;border-radius:13px;overflow:hidden}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.now{padding:15px 17px}.now small{color:var(--accent);font-weight:700}.now h2{font-size:19px;margin:3px 0}
+.controls{display:flex;gap:9px;padding:0 17px 17px}.controls button{flex:1}
+button,select,input{font:inherit;color:#fff;background:#292929;border:1px solid #444;border-radius:8px;padding:10px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.35;cursor:not-allowed}
+.listbox{padding:15px;max-height:680px;display:flex;flex-direction:column}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.listhead h2{font-size:18px;margin:0}
+.filters{display:flex;gap:8px;margin:12px 0}.filters select{width:105px}.filters input{min-width:0;flex:1}
+.episodes{overflow:auto;min-height:180px}
+.episode{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px;border:0;border-bottom:1px solid #303030;border-radius:0;background:transparent}
+.episode .num{color:#888;font-variant-numeric:tabular-nums;min-width:48px}.episode .epname{flex:1}.episode.active{background:#302a19;color:#f4d36c}.episode.active .num{color:#f4d36c}
+.status{padding:12px 16px;color:#aaa;font-size:13px}.notice{max-width:1100px;margin:0 auto 25px;padding:0 16px;color:#888;font-size:12px}
+@media(max-width:760px){main{grid-template-columns:1fr;margin:15px auto}.listbox{max-height:520px}.playerbox{border-radius:10px}.controls button{padding:9px 5px}}
+</style>
+</head>
+<body>
+<header><div class="brand">SÉRIE • PLAYER WEB</div><div class="heading">BREAKING BAD</div><div class="sub">Escolha uma temporada e um episódio para assistir.</div></header>
+<main>
+<section class="playerbox">
+<video id="video" controls playsinline preload="metadata"></video>
+<div class="now"><small id="seasonLabel">TEMPORADA 1 • EPISÓDIO 1</small><h2 id="episodeTitle">Pilot</h2></div>
+<div class="controls"><button id="prev">← Anterior</button><button id="next">Próximo →</button></div>
+<div class="status" id="status">Selecione um episódio para começar.</div>
+</section>
+<aside class="listbox">
+<div class="listhead"><h2>Episódios</h2><span id="count" class="sub"></span></div>
+<div class="filters"><select id="season"></select><input id="search" type="search" placeholder="Buscar episódio…"></div>
+<div class="episodes" id="episodes"></div>
+</aside>
+</main>
+<div class="notice">Este site é apenas um player. Os vídeos são carregados diretamente dos endereços presentes na lista M3U; o GitHub Pages não hospeda os episódios.</div>
+<script>
+const episodes = [{"season": 1, "episode": 1, "title": "Pilot", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP01.mp4?attachment=true"}, {"season": 1, "episode": 2, "title": "Cat’s in the Bag", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP02.mp4?attachment=true"}, {"season": 1, "episode": 3, "title": "…and the Bag’s in the River", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP03.mp4?attachment=true"}, {"season": 1, "episode": 4, "title": "Cancer Man", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP04.mp4?attachment=true"}, {"season": 1, "episode": 5, "title": "Gray Matter", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP05.mp4?attachment=true"}, {"season": 1, "episode": 6, "title": "Crazy Handful of Nothin", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP06.mp4?attachment=true"}, {"season": 1, "episode": 7, "title": "A No-Rough-Stuff Type Deal", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT01EP07.mp4?attachment=true"}, {"season": 2, "episode": 1, "title": "Seven Thirty-Seven", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP01.mp4?attachment=true"}, {"season": 2, "episode": 2, "title": "Grilled", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP02.mp4?attachment=true"}, {"season": 2, "episode": 3, "title": "Bit by a Dead Bee", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP03.mp4?attachment=true"}, {"season": 2, "episode": 4, "title": "Down", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP04.mp4?attachment=true"}, {"season": 2, "episode": 5, "title": "Breakage", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP05.mp4?attachment=true"}, {"season": 2, "episode": 6, "title": "Peekaboo", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP06.mp4?attachment=true"}, {"season": 2, "episode": 7, "title": "Negro y Azul", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP07.mp4?attachment=true"}, {"season": 2, "episode": 8, "title": "Better Call Saul", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP08.mp4?attachment=true"}, {"season": 2, "episode": 9, "title": "4 Days Out", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP09.mp4?attachment=true"}, {"season": 2, "episode": 10, "title": "Over", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP10.mp4?attachment=true"}, {"season": 2, "episode": 11, "title": "Mandala", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP11.mp4?attachment=true"}, {"season": 2, "episode": 12, "title": "Phoenix", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP12.mp4?attachment=true"}, {"season": 2, "episode": 13, "title": "ABQ", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT02EP13.mp4?attachment=true"}, {"season": 3, "episode": 1, "title": "No Mas", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP01.mp4?attachment=true"}, {"season": 3, "episode": 2, "title": "Caballo Sin Nombre", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP02.mp4?attachment=true"}, {"season": 3, "episode": 3, "title": "I.F.T.", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP03.mp4?attachment=true"}, {"season": 3, "episode": 4, "title": "Green Light", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP04.mp4?attachment=true"}, {"season": 3, "episode": 5, "title": "Mas", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP05.mp4?attachment=true"}, {"season": 3, "episode": 6, "title": "Sunset", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP06.mp4?attachment=true"}, {"season": 3, "episode": 7, "title": "One Minute", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP07.mp4?attachment=true"}, {"season": 3, "episode": 8, "title": "I See You", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP08.mp4?attachment=true"}, {"season": 3, "episode": 9, "title": "Kafkaesque", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP09.mp4?attachment=true"}, {"season": 3, "episode": 10, "title": "Fly", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP10.mp4?attachment=true"}, {"season": 3, "episode": 11, "title": "Abiquiu", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP11.mp4?attachment=true"}, {"season": 3, "episode": 12, "title": "Half Measures", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP12.mp4?attachment=true"}, {"season": 3, "episode": 13, "title": "Full Measure", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT03EP13.mp4?attachment=true"}, {"season": 4, "episode": 1, "title": "Box Cutter", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP01.mp4?attachment=true"}, {"season": 4, "episode": 2, "title": "Thirty-Eight Snub", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP02.mp4?attachment=true"}, {"season": 4, "episode": 3, "title": "Open House", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP03.mp4?attachment=true"}, {"season": 4, "episode": 4, "title": "Bullet Points", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP04.mp4?attachment=true"}, {"season": 4, "episode": 5, "title": "Shotgun", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP05.mp4?attachment=true"}, {"season": 4, "episode": 6, "title": "Cornered", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP06.mp4?attachment=true"}, {"season": 4, "episode": 7, "title": "Problem Dog", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP07.mp4?attachment=true"}, {"season": 4, "episode": 8, "title": "Hermanos", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP08.mp4?attachment=true"}, {"season": 4, "episode": 9, "title": "Bug", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP09.mp4?attachment=true"}, {"season": 4, "episode": 10, "title": "Salud", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP10.mp4?attachment=true"}, {"season": 4, "episode": 11, "title": "Crawl Space", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP11.mp4?attachment=true"}, {"season": 4, "episode": 12, "title": "End Times", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP12.mp4?attachment=true"}, {"season": 4, "episode": 13, "title": "Face Off", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT04EP13.mp4?attachment=true"}, {"season": 5, "episode": 1, "title": "Live Free or Die", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP01.mp4?attachment=true"}, {"season": 5, "episode": 2, "title": "Madrigal", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP02.mp4?attachment=true"}, {"season": 5, "episode": 3, "title": "Hazard Pay", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP03.mp4?attachment=true"}, {"season": 5, "episode": 4, "title": "Fifty-One", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP04.mp4?attachment=true"}, {"season": 5, "episode": 5, "title": "Dead Freight", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP05.mp4?attachment=true"}, {"season": 5, "episode": 6, "title": "Buyout", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP06.mp4?attachment=true"}, {"season": 5, "episode": 7, "title": "Say My Name", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP07.mp4?attachment=true"}, {"season": 5, "episode": 8, "title": "Gliding Over All", "url": "https://real.global.ssl.fastly.net/RCServer05/ondemand/BBT05EP08.mp4?attachment=true"}, {"season": 5, "episode": 9, "title": "Blood Money", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP09.mp4?attachment=true"}, {"season": 5, "episode": 10, "title": "Buried", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP10.mp4?attachment=true"}, {"season": 5, "episode": 11, "title": "Confessions", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP11.mp4?attachment=true"}, {"season": 5, "episode": 12, "title": "Rabid Dog", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP12.mp4?attachment=true"}, {"season": 5, "episode": 13, "title": "To'hajiilee", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP13.mp4?attachment=true"}, {"season": 5, "episode": 14, "title": "Ozymandias", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP14.mp4?attachment=true"}, {"season": 5, "episode": 15, "title": "Granite State", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP15.mp4?attachment=true"}, {"season": 5, "episode": 16, "title": "Felina", "url": "https://cdn2.canais.ink/RCServer07/ondemand/BBT05EP16.mp4?attachment=true"}];
+const video = document.getElementById('video');
+const seasonSelect = document.getElementById('season');
+const search = document.getElementById('search');
+const list = document.getElementById('episodes');
+const status = document.getElementById('status');
+let current = -1;
+const seasons = [...new Set(episodes.map(e=>e.season))].sort((a,b)=>a-b);
+seasonSelect.innerHTML = '<option value="all">Todas</option>' + seasons.map(s=>`<option value="${s}">Temporada ${s}</option>`).join('');
+document.getElementById('count').textContent = `${episodes.length} episódios`;
+
+function render(){
+ const term=search.value.toLocaleLowerCase('pt-BR');
+ const season=seasonSelect.value;
+ list.innerHTML='';
+ episodes.forEach((e,i)=>{
+  if(season!=='all' && String(e.season)!==season)return;
+  const label=`T${String(e.season).padStart(2,'0')} • E${String(e.episode).padStart(2,'0')} ${e.title}`;
+  if(!label.toLocaleLowerCase('pt-BR').includes(term))return;
+  const b=document.createElement('button');b.className='episode'+(i===current?' active':'');
+  const n=document.createElement('span');n.className='num';n.textContent=`E${String(e.episode).padStart(2,'0')}`;
+  const t=document.createElement('span');t.className='epname';t.textContent=e.title;
+  b.append(n,t);b.addEventListener('click',()=>play(i));list.append(b);
+ });
+}
+function play(i){
+ if(i<0||i>=episodes.length)return;
+ current=i;const e=episodes[i];
+ video.src=e.url;video.load();
+ document.getElementById('seasonLabel').textContent=`TEMPORADA ${e.season} • EPISÓDIO ${e.episode}`;
+ document.getElementById('episodeTitle').textContent=e.title;
+ status.textContent='Carregando vídeo…';
+ render();
+ video.play().then(()=>status.textContent='Reproduzindo').catch(()=>status.textContent='Toque em ▶ para iniciar. Se não carregar, o endereço pode estar indisponível ou bloquear reprodução no navegador.');
+ document.getElementById('prev').disabled=current===0;
+ document.getElementById('next').disabled=current===episodes.length-1;
+}
+video.addEventListener('error',()=>{status.textContent='Não foi possível reproduzir este vídeo. O link pode estar fora do ar ou o servidor pode bloquear acesso pelo navegador.'});
+video.addEventListener('playing',()=>status.textContent='Reproduzindo');
+document.getElementById('prev').onclick=()=>play(current-1);
+document.getElementById('next').onclick=()=>play(current+1);
+video.addEventListener('ended',()=>play(current+1));
+seasonSelect.onchange=render;search.oninput=render;
+document.getElementById('prev').disabled=true;document.getElementById('next').disabled=true;
+render();
+</script>
+</body></html>
